@@ -13,7 +13,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 import uvicorn
 
-app = FastAPI(title="GDS Inkscape Vectorization Service")
+app = FastAPI(title="GDS Potrace Vectorization Service")
 
 # Allow CORS for local dev
 app.add_middleware(
@@ -27,30 +27,6 @@ app.add_middleware(
 # In-memory status for background batch operations
 batch_jobs = {}
 
-def get_inkscape_path(custom_path: Optional[str] = None) -> Optional[str]:
-    """Helper to detect Inkscape binary path."""
-    if custom_path and os.path.exists(custom_path):
-        return custom_path
-    
-    # Try looking in standard PATH
-    path = shutil.which("inkscape")
-    if path:
-        return path
-    
-    # Common standard installation paths on Linux/Windows/Mac
-    common_paths = [
-        "/usr/bin/inkscape",
-        "/usr/local/bin/inkscape",
-        "/Applications/Inkscape.app/Contents/MacOS/inkscape",
-        "C:\\Program Files\\Inkscape\\bin\\inkscape.exe",
-        "C:\\Program Files\\Inkscape\\inkscape.exe"
-    ]
-    for p in common_paths:
-        if os.path.exists(p):
-            return p
-            
-    return None
-
 def process_svg_styling(
     svg_path: str,
     image_type: str,
@@ -62,6 +38,7 @@ def process_svg_styling(
     1. Grayscale -> 100% RGB Black (#000000)
     2. Canvas resizing (aspect-ratio preserved, minimum size of canvas_size_inch)
     3. Thicken line weights for AI-generated images
+    4. Strip original embedded raster images to make the output a pure vector
     """
     ET.register_namespace('', "http://www.w3.org/2000/svg")
     try:
@@ -72,7 +49,6 @@ def process_svg_styling(
 
     # 1. Enforce 100% RGB Black for filled and stroked paths
     for elem in root.iter():
-        # Clean tag namespace representation for comparison
         tag = elem.tag.split('}')[-1]
         
         # Check direct attributes
@@ -121,7 +97,6 @@ def process_svg_styling(
             pass
 
     if (w <= 0 or h <= 0) and width_val and height_val:
-        # Fallback to direct width/height parsing
         try:
             w = float(re.findall(r'[\d\.]+', width_val)[0])
             h = float(re.findall(r'[\d\.]+', height_val)[0])
@@ -142,7 +117,6 @@ def process_svg_styling(
         root.set('width', f"{w_in:.3f}in")
         root.set('height', f"{h_in:.3f}in")
     else:
-        # Hard fallback
         root.set('width', f"{canvas_size_inch}in")
         root.set('height', f"{canvas_size_inch}in")
 
@@ -152,7 +126,6 @@ def process_svg_styling(
         for elem in root.iter():
             tag = elem.tag.split('}')[-1]
             if tag in ['path', 'line', 'polyline', 'polygon', 'rect', 'circle', 'ellipse']:
-                # Update attributes or style to apply stroke thickness
                 style = elem.get('style')
                 if style:
                     parts = style.split(';')
@@ -203,100 +176,50 @@ def process_svg_styling(
 def execute_trace(
     input_file: str,
     output_file: str,
-    inkscape_path: str,
     brightness_threshold: float = 0.45
 ) -> str:
-    """Invokes Potrace (primary) or Inkscape CLI (fallback) to perform Trace Bitmap."""
+    """Invokes Potrace directly to perform Trace Bitmap."""
     potrace_path = shutil.which("potrace")
-    
-    if potrace_path:
-        # 1. Primary Engine: Pure Potrace (super fast, robust, no GUI required)
-        from PIL import Image
-        temp_bmp_path = None
-        try:
-            # Pre-process image to 1-bit BMP using Pillow
-            with Image.open(input_file) as img:
-                img_gray = img.convert('L')
-                # Thresholding
-                threshold_val = int(brightness_threshold * 255)
-                img_mono = img_gray.point(lambda p: 255 if p > threshold_val else 0)
-                img_bitmap = img_mono.convert('1')
-                
-                with tempfile.NamedTemporaryFile(suffix='.bmp', delete=False) as tmp_bmp:
-                    temp_bmp_path = tmp_bmp.name
-                img_bitmap.save(temp_bmp_path)
+    if not potrace_path:
+        raise Exception(
+            "Potrace binary could not be found. Please install it on your system PATH.\n"
+            "On Ubuntu/Debian: sudo apt install potrace\n"
+            "On macOS: brew install potrace"
+        )
+        
+    from PIL import Image
+    temp_bmp_path = None
+    try:
+        # Pre-process image to 1-bit BMP using Pillow
+        with Image.open(input_file) as img:
+            img_gray = img.convert('L')
+            # Thresholding
+            threshold_val = int(brightness_threshold * 255)
+            img_mono = img_gray.point(lambda p: 255 if p > threshold_val else 0)
+            img_bitmap = img_mono.convert('1')
             
-            # Run potrace
-            # -s: SVG output
-            # -o: output file
-            cmd = [potrace_path, "-s", "-o", output_file, temp_bmp_path]
-            result = subprocess.run(cmd, capture_output=True, text=True)
-            if result.returncode != 0:
-                raise Exception(f"Potrace failed: {result.stderr}")
-                
-            if not os.path.exists(output_file) or os.path.getsize(output_file) == 0:
-                raise Exception("Potrace executed but did not generate a valid SVG.")
-            return output_file
-        finally:
-            if temp_bmp_path and os.path.exists(temp_bmp_path):
-                os.remove(temp_bmp_path)
-    else:
-        # 2. Fallback Engine: Inkscape CLI (with GUI context)
-        # selection-trace scans, smooth, stack, remove_background, speckles, smooth_corners, optimize
-        actions = f"select-all;selection-trace;export-filename:{output_file};export-do;quit"
+            with tempfile.NamedTemporaryFile(suffix='.bmp', delete=False) as tmp_bmp:
+                temp_bmp_path = tmp_bmp.name
+            img_bitmap.save(temp_bmp_path)
         
-        cmd = [
-            inkscape_path,
-            input_file,
-            "--batch-process",
-            "--actions",
-            actions
-        ]
-        
-        # Run with Xvfb fallback wrapper on Linux in case headless complains about display
-        if sys.platform.startswith('linux') and not os.environ.get('DISPLAY'):
-            if shutil.which("xvfb-run"):
-                cmd = ["xvfb-run", "-a"] + cmd
-                
+        # Run potrace
+        cmd = [potrace_path, "-s", "-o", output_file, temp_bmp_path]
         result = subprocess.run(cmd, capture_output=True, text=True)
         if result.returncode != 0:
-            raise Exception(
-                f"Inkscape CLI execution failed (Code {result.returncode}).\n"
-                f"Stderr: {result.stderr}\n"
-                f"Stdout: {result.stdout}"
-            )
-            
-        # Check if the output file contains paths. If it doesn't, selection-trace failed
-        if os.path.exists(output_file):
-            try:
-                tree = ET.parse(output_file)
-                root = tree.getroot()
-                has_vector_paths = any(elem.tag.split('}')[-1] in ['path', 'polyline', 'polygon', 'rect', 'circle', 'ellipse'] for elem in root.iter())
-                if not has_vector_paths:
-                    raise Exception(
-                        "Inkscape completed but could not perform vector tracing because the 'selection-trace' action is not registered in this environment.\n"
-                        "To resolve this, please install potrace on your system:\n"
-                        "  sudo apt install potrace"
-                    )
-            except Exception as e:
-                if "selection-trace" in str(e):
-                    raise e
+            raise Exception(f"Potrace failed: {result.stderr}")
             
         if not os.path.exists(output_file) or os.path.getsize(output_file) == 0:
-            raise Exception("Inkscape completed but did not generate a valid SVG output.")
-            
+            raise Exception("Potrace executed but did not generate a valid SVG.")
         return output_file
+    finally:
+        if temp_bmp_path and os.path.exists(temp_bmp_path):
+            os.remove(temp_bmp_path)
 
 @app.get("/api/check-environment")
 def check_environment():
-    """Verify if Inkscape and Potrace are installed."""
-    ink_path = get_inkscape_path()
-    xvfb_present = shutil.which("xvfb-run") is not None if sys.platform.startswith('linux') else True
+    """Verify if Potrace is installed."""
     potrace_present = shutil.which("potrace") is not None
     return {
-        "inkscape_installed": ink_path is not None,
-        "inkscape_path": ink_path,
-        "xvfb_available": xvfb_present,
         "potrace_installed": potrace_present,
         "os": sys.platform
     }
@@ -308,17 +231,9 @@ async def vectorize_image(
     canvas_size_inch: float = Form(5.0),
     line_weight: float = Form(0.725),
     brightness_threshold: float = Form(0.45),
-    thicken_lines: bool = Form(False),
-    inkscape_path_override: Optional[str] = Form(None)
+    thicken_lines: bool = Form(False)
 ):
     """Processes a single uploaded image."""
-    ink_path = get_inkscape_path(inkscape_path_override)
-    if not ink_path:
-        return JSONResponse(
-            status_code=400,
-            content={"error": "Inkscape binary could not be found. Please install Inkscape or supply the path."}
-        )
-
     # Create temporary input and output files
     suffix = os.path.splitext(file.filename)[1]
     with tempfile.NamedTemporaryFile(suffix=suffix, delete=False) as tmp_in:
@@ -328,8 +243,8 @@ async def vectorize_image(
     tmp_out_path = tmp_in_path + ".svg"
 
     try:
-        # Run Inkscape CLI vectorization
-        execute_trace(tmp_in_path, tmp_out_path, ink_path, brightness_threshold)
+        # Run Potrace CLI vectorization
+        execute_trace(tmp_in_path, tmp_out_path, brightness_threshold)
         
         # Enforce GDS formatting requirements on the output XML
         process_svg_styling(
@@ -340,7 +255,6 @@ async def vectorize_image(
             thicken_lines
         )
         
-        # Return the processed file
         return FileResponse(
             tmp_out_path,
             media_type="image/svg+xml",
@@ -349,7 +263,6 @@ async def vectorize_image(
     except Exception as e:
         return JSONResponse(status_code=500, content={"error": str(e)})
     finally:
-        # Cleanup input file; output file is returned via FileResponse, we can remove it later
         if os.path.exists(tmp_in_path):
             os.remove(tmp_in_path)
 
@@ -361,8 +274,7 @@ def run_batch_job(
     canvas_size_inch: float,
     line_weight: float,
     brightness_threshold: float,
-    thicken_lines: bool,
-    ink_path: str
+    thicken_lines: bool
 ):
     """Executes a batch job processing all images in a source directory."""
     if not os.path.exists(source_dir):
@@ -396,7 +308,7 @@ def run_batch_job(
         
         try:
             # Trace image
-            execute_trace(in_path, out_path, ink_path, brightness_threshold)
+            execute_trace(in_path, out_path, brightness_threshold)
             
             # Post-process SVG
             process_svg_styling(
@@ -425,17 +337,9 @@ def start_batch_processing(
     canvas_size_inch: float = Form(5.0),
     line_weight: float = Form(0.725),
     brightness_threshold: float = Form(0.45),
-    thicken_lines: bool = Form(False),
-    inkscape_path_override: Optional[str] = Form(None)
+    thicken_lines: bool = Form(False)
 ):
     """Starts directory batch conversion in background."""
-    ink_path = get_inkscape_path(inkscape_path_override)
-    if not ink_path:
-        return JSONResponse(
-            status_code=400,
-            content={"error": "Inkscape binary could not be found. Please install Inkscape."}
-        )
-        
     job_id = f"job_{len(batch_jobs) + 1}"
     batch_jobs[job_id] = {
         "status": "pending",
@@ -455,8 +359,7 @@ def start_batch_processing(
         canvas_size_inch,
         line_weight,
         brightness_threshold,
-        thicken_lines,
-        ink_path
+        thicken_lines
     )
     
     return {"job_id": job_id, "message": "Batch job started successfully."}
@@ -467,46 +370,6 @@ def check_batch_status(job_id: str):
     if job_id not in batch_jobs:
         return JSONResponse(status_code=404, content={"error": "Job not found"})
     return batch_jobs[job_id]
-
-@app.get("/api/browse-folders")
-def browse_folders(path: Optional[str] = None):
-    """Lists directories in a path for the front-end folder explorer."""
-    if not path:
-        path = os.path.expanduser("~")
-    
-    # Standardize path
-    path = os.path.abspath(path)
-    
-    if not os.path.exists(path) or not os.path.isdir(path):
-        return JSONResponse(status_code=400, content={"error": f"Path '{path}' is not a valid directory."})
-        
-    try:
-        entries = os.listdir(path)
-        folders = []
-        for entry in entries:
-            # Skip hidden files/folders
-            if entry.startswith('.'):
-                continue
-            full_path = os.path.join(path, entry)
-            try:
-                if os.path.isdir(full_path):
-                    folders.append(entry)
-            except OSError:
-                pass
-                
-        folders.sort(key=str.lower)
-        
-        parent_path = os.path.dirname(path)
-        if parent_path == path:  # At system root
-            parent_path = None
-            
-        return {
-            "current_path": path,
-            "parent_path": parent_path,
-            "folders": folders
-        }
-    except Exception as e:
-        return JSONResponse(status_code=500, content={"error": str(e)})
 
 # Serve single-page frontend
 @app.get("/", response_class=HTMLResponse)
@@ -521,14 +384,11 @@ def read_index():
 app.mount("/static", StaticFiles(directory=os.path.join(os.path.dirname(__file__), "static")), name="static")
 
 if __name__ == "__main__":
-    # Autostart browser window
     def open_browser():
         webbrowser.open("http://localhost:8000")
         
-    # Schedule browser open in background after 1.5 seconds
     import threading
     timer = threading.Timer(1.5, open_browser)
     timer.start()
     
-    # Run FastAPI
     uvicorn.run("main:app", host="127.0.0.1", port=8000, log_level="info")
