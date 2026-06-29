@@ -185,6 +185,18 @@ def process_svg_styling(
                     elem.set('stroke', '#000000')
                     elem.set('stroke-width', weight_str)
 
+    # 4. Remove any original embedded raster images to keep file pure vector,
+    # but only if we have actual vector paths (so we don't return an empty page if tracing failed)
+    has_vector_paths = any(elem.tag.split('}')[-1] in ['path', 'polyline', 'polygon', 'rect', 'circle', 'ellipse'] for elem in root.iter())
+    if has_vector_paths:
+        parent_map = {c: p for p in root.iter() for c in p}
+        for elem in list(root.iter()):
+            tag = elem.tag.split('}')[-1]
+            if tag == 'image':
+                parent = parent_map.get(elem)
+                if parent is not None:
+                    parent.remove(elem)
+
     # Save output
     tree.write(svg_path, encoding='utf-8', xml_declaration=True)
 
