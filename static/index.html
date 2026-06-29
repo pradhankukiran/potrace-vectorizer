@@ -411,15 +411,15 @@
       <div id="env-warning-banner" class="govuk-warning-text" style="display:none;">
         <span class="govuk-warning-text__icon" aria-hidden="true">!</span>
         <strong class="govuk-warning-text__text">
-          Inkscape is not detected on your system PATH. Make sure it is installed, or specify the binary location in "System Settings" below.
+          Potrace is not detected on your system. Please run 'sudo apt install potrace' (Linux) or 'brew install potrace' (Mac) to enable vector tracing.
         </strong>
       </div>
 
       <div class="govuk-grid-row">
         <div class="govuk-grid-column-two-thirds">
-          <h1 class="govuk-heading-xl">Inkscape Automation & Vectorization Tool</h1>
+          <h1 class="govuk-heading-xl">Vectorization & Automation Tool</h1>
           <p class="govuk-body-l">
-            Convert standard images (PNG, JPEG, BMP) into vector SVG format using Inkscape CLI. Enforces GDS size constraints, grayscale styles, and specific line weights.
+            Convert standard images (PNG, JPEG, BMP) into vector SVG format using the Potrace engine. Enforces custom canvas size constraints, grayscale styles, and specific line weights.
           </p>
         </div>
       </div>
@@ -518,16 +518,6 @@
                       Adjust vectorization cutoff threshold. Lower values catch lighter lines.
                     </div>
                     <input class="govuk-input govuk-input--width-5" id="brightness-threshold" name="brightnessThreshold" type="number" step="0.05" min="0.0" max="1.0" value="0.45">
-                  </div>
-                  
-                  <div class="govuk-form-group">
-                    <label class="govuk-label" for="inkscape-path-override">
-                      Custom Inkscape Path
-                    </label>
-                    <div class="govuk-hint">
-                      e.g., C:\Program Files\Inkscape\bin\inkscape.exe
-                    </div>
-                    <input class="govuk-input" id="inkscape-path-override" name="inkscapePathOverride" type="text">
                   </div>
                 </div>
               </details>
@@ -660,18 +650,8 @@
         const res = await fetch('/api/check-environment');
         const data = await res.json();
         
-        let warningText = "";
         if (!data.potrace_installed) {
-          warningText += "Potrace is not detected on your system. Please run 'sudo apt install potrace' in your terminal for robust vector tracing. ";
-        }
-        if (!data.inkscape_installed) {
-          warningText += "Inkscape is not detected on your system PATH. Make sure it is installed, or specify the binary location in 'Advanced Settings' below.";
-        }
-        
-        if (warningText) {
-          const banner = document.getElementById('env-warning-banner');
-          banner.querySelector('.govuk-warning-text__text').innerText = warningText;
-          banner.style.display = 'flex';
+          document.getElementById('env-warning-banner').style.display = 'flex';
         }
       } catch (e) {
         console.error("Environment check failed:", e);
@@ -771,10 +751,7 @@
       formData.append('brightness_threshold', document.getElementById('brightness-threshold').value);
       formData.append('thicken_lines', document.getElementById('thicken-lines').checked);
       
-      const customPath = document.getElementById('inkscape-path-override').value;
-      if (customPath) {
-        formData.append('inkscape_path_override', customPath);
-      }
+
 
       try {
         const response = await fetch('/api/vectorize', {
@@ -827,10 +804,7 @@
       formData.append('brightness_threshold', document.getElementById('brightness-threshold').value);
       formData.append('thicken_lines', document.getElementById('thicken-lines').checked);
       
-      const customPath = document.getElementById('inkscape-path-override').value;
-      if (customPath) {
-        formData.append('inkscape_path_override', customPath);
-      }
+
 
       try {
         const response = await fetch('/api/batch', {
