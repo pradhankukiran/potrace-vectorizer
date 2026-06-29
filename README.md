@@ -9,6 +9,8 @@ A high-performance, cross-platform local web application and command-line automa
 
 This tool is built to satisfy strict styling guidelines: enforcing grayscale formatting, 100% RGB solid black output, automatic canvas scaling to a minimum size preserving aspect ratio, and custom line-weight thickening for AI-generated line-art.
 
+![Application Web UI](static/screenshot.png)
+
 ---
 
 ## Key Features
