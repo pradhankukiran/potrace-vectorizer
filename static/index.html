@@ -659,8 +659,19 @@
       try {
         const res = await fetch('/api/check-environment');
         const data = await res.json();
+        
+        let warningText = "";
+        if (!data.potrace_installed) {
+          warningText += "Potrace is not detected on your system. Please run 'sudo apt install potrace' in your terminal for robust vector tracing. ";
+        }
         if (!data.inkscape_installed) {
-          document.getElementById('env-warning-banner').style.display = 'block';
+          warningText += "Inkscape is not detected on your system PATH. Make sure it is installed, or specify the binary location in 'Advanced Settings' below.";
+        }
+        
+        if (warningText) {
+          const banner = document.getElementById('env-warning-banner');
+          banner.querySelector('.govuk-warning-text__text').innerText = warningText;
+          banner.style.display = 'flex';
         }
       } catch (e) {
         console.error("Environment check failed:", e);
