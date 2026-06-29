@@ -1,20 +1,21 @@
 import sys
 import os
-from main import run_batch_job, get_inkscape_path, batch_jobs
+import shutil
+from main import run_batch_job, batch_jobs
 
 def main():
     if len(sys.argv) < 3:
-        print("GOV.UK SVG Vectorizer - Script Two (AI Generated Images CLI)")
+        print("GDS SVG Vectorizer - Script Two (AI Generated Images CLI)")
         print("Usage: ./venv/bin/python cli_ai.py <source_folder_path> <destination_folder_path>")
         sys.exit(1)
 
     source = os.path.abspath(sys.argv[1])
     dest = os.path.abspath(sys.argv[2])
     
-    ink_path = get_inkscape_path()
-    if not ink_path:
-        print("ERROR: Inkscape binary not found in system PATH.")
-        print("Please install Inkscape or add it to your environment path.")
+    potrace_path = shutil.which("potrace")
+    if not potrace_path:
+        print("ERROR: Potrace binary not found in system PATH.")
+        print("Please install Potrace (e.g. sudo apt install potrace).")
         sys.exit(1)
 
     print(f"Ingesting folder: {source}")
@@ -31,8 +32,7 @@ def main():
         canvas_size_inch=5.0,
         line_weight=0.725,
         brightness_threshold=0.45,
-        thicken_lines=True,
-        ink_path=ink_path
+        thicken_lines=True
     )
 
     res = batch_jobs[job_id]
