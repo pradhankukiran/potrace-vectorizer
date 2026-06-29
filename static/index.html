@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en" class="govuk-template">
+<head>
+  <meta charset="utf-8">
+  <title>SVG Vectorization Service - GOV.UK</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0c0c">
+
+  <!-- GOV.UK Frontend CSS -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/govuk-frontend@5.3.0/dist/govuk-frontend.min.css">
+  
+  <style>
+    /* Custom spacing and overrides to fit preview boxes cleanly */
+    .preview-container {
+      border: 5px solid #0b0c0c;
+      background-color: #ffffff;
+      padding: 15px;
+      min-height: 250px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 20px;
+    }
+    .preview-box img, .preview-box svg {
+      max-width: 100%;
+      max-height: 400px;
+      object-fit: contain;
+    }
+    .drag-drop-zone {
+      border: 3px dashed #b1b4b6;
+      background-color: #f8f8f8;
+      padding: 30px;
+      text-align: center;
+      cursor: pointer;
+      margin-bottom: 20px;
+    }
+    .drag-drop-zone.dragover {
+      background-color: #f3f2f1;
+      border-color: #1d70b8;
+    }
+    .log-terminal {
+      background-color: #0b0c0c;
+      color: #00ff00;
+      font-family: monospace;
+      padding: 15px;
+      height: 200px;
+      overflow-y: auto;
+      margin-top: 15px;
+      border: 2px solid #b1b4b6;
+    }
+    /* Tab Styling */
+    .tab-content {
+      display: none;
+    }
+    .tab-content.active {
+      display: block;
+    }
+  </style>
+</head>
+<body class="govuk-template__body">
+  
+  <script>
+    document.body.className = ((document.body.className) ? document.body.className + ' js-enabled' : 'js-enabled');
+  </script>
+
+  <header class="govuk-header" role="banner" data-module="govuk-header">
+    <div class="govuk-header__container govuk-width-container">
+      <div class="govuk-header__logo">
+        <a href="#" class="govuk-header__link govuk-header__link--homepage">
+          <span class="govuk-header__logotype">
+            <span class="govuk-header__logotype-text">
+              GOV.UK
+            </span>
+          </span>
+          <span class="govuk-header__product-name">
+            SVG Vectorization Service
+          </span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <div class="govuk-width-container">
+    
+    <!-- Beta banner -->
+    <div class="govuk-phase-banner">
+      <p class="govuk-phase-banner__content">
+        <strong class="govuk-phase-banner__print-label govuk-tag govuk-phase-banner__content__tag">
+          Beta
+        </strong>
+        <span class="govuk-phase-banner__text">
+          This is a custom local tool. Feedback and updates will improve it.
+        </span>
+      </p>
+    </div>
+
+    <!-- Main Content Container -->
+    <main class="govuk-main-wrapper" id="main-content" role="main">
+      
+      <!-- System Check Alert Banner -->
+      <div id="env-warning-banner" class="govuk-warning-text" style="display:none;">
+        <span class="govuk-warning-text__icon" aria-hidden="true">!</span>
+        <strong class="govuk-warning-text__text">
+          <span class="govuk-warning-text__assistive">Warning</span>
+          Inkscape is not detected on your system PATH. Make sure it is installed, or specify the binary location in "System Settings" below.
+        </strong>
+      </div>
+
+      <div class="govuk-grid-row">
+        <div class="govuk-grid-column-two-thirds">
+          <h1 class="govuk-heading-xl">Raster Image to SVG Converter</h1>
+          <p class="govuk-body-l">
+            Convert standard images (PNG, JPEG, BMP) into vector SVG format using Inkscape CLI. Enforces GDS size constraints, grayscale styles, and specific line weights.
+          </p>
+        </div>
+      </div>
+
+      <!-- Service Selection Tabs -->
+      <div class="govuk-tabs" data-module="govuk-tabs">
+        <h2 class="govuk-tabs__title">
+          Contents
+        </h2>
+        <ul class="govuk-tabs__list">
+          <li class="govuk-tabs__list-item govuk-tabs__list-item--selected" id="tab-single-header">
+            <a class="govuk-tabs__tab" href="#single-image" onclick="switchTab('single-image')">
+              Single Image Conversion
+            </a>
+          </li>
+          <li class="govuk-tabs__list-item" id="tab-batch-header">
+            <a class="govuk-tabs__tab" href="#batch-folder" onclick="switchTab('batch-folder')">
+              Batch Folder Processing
+            </a>
+          </li>
+        </ul>
+
+        <!-- ======================= SINGLE IMAGE CONVERSION TAB ======================= -->
+        <div class="govuk-tabs__panel tab-content active" id="tab-single">
+          <div class="govuk-grid-row">
+            
+            <!-- Left Side: Controls -->
+            <div class="govuk-grid-column-one-half">
+              <h2 class="govuk-heading-l">1. Conversion Settings</h2>
+              
+              <!-- Image Type Form -->
+              <div class="govuk-form-group">
+                <fieldset class="govuk-fieldset">
+                  <legend class="govuk-fieldset__legend govuk-fieldset__legend--m">
+                    <h3 class="govuk-fieldset__heading">
+                      Image Category
+                    </h3>
+                  </legend>
+                  <div class="govuk-hint">
+                    Determines trace engines and default line thickening adjustments.
+                  </div>
+                  <div class="govuk-radios" data-module="govuk-radios">
+                    <div class="govuk-radios__item">
+                      <input class="govuk-radios__input" id="type-regular" name="imageType" type="radio" value="regular" checked onchange="toggleImageType()">
+                      <label class="govuk-label govuk-radios__label" for="type-regular">
+                        Regular Raster Image (Script One)
+                      </label>
+                    </div>
+                    <div class="govuk-radios__item">
+                      <input class="govuk-radios__input" id="type-ai" name="imageType" type="radio" value="ai" onchange="toggleImageType()">
+                      <label class="govuk-label govuk-radios__label" for="type-ai">
+                        AI-Generated Image (Script Two)
+                      </label>
+                    </div>
+                  </div>
+                </fieldset>
+              </div>
+
+              <!-- Canvas Size -->
+              <div class="govuk-form-group">
+                <label class="govuk-label govuk-label--m" for="canvas-size">
+                  Minimum Canvas Size (Inches)
+                </label>
+                <div class="govuk-hint">
+                  Outputs are scaled so the shortest side is at least this size. Defaults to 5 inches.
+                </div>
+                <input class="govuk-input govuk-input--width-5" id="canvas-size" name="canvasSize" type="number" step="0.5" value="5.0">
+              </div>
+
+              <!-- Line Weight Setting (For AI / Custom) -->
+              <div class="govuk-form-group" id="line-weight-group">
+                <label class="govuk-label govuk-label--m" for="line-weight">
+                  Target Line Weight (Points/pt)
+                </label>
+                <div class="govuk-hint">
+                  Required weight for vector outlines. Default is 0.725 pt.
+                </div>
+                <input class="govuk-input govuk-input--width-5" id="line-weight" name="lineWeight" type="number" step="0.05" value="0.725">
+                
+                <div class="govuk-checkboxes govuk-checkboxes--small govuk-!-margin-top-3">
+                  <div class="govuk-checkboxes__item">
+                    <input class="govuk-checkboxes__input" id="thicken-lines" name="thickenLines" type="checkbox" value="true">
+                    <label class="govuk-label govuk-checkboxes__label" for="thicken-lines">
+                      Enforce line thickening (adds outline to fill paths)
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Details/Advanced Configuration -->
+              <details class="govuk-details" data-module="govuk-details">
+                <summary class="govuk-details__summary">
+                  <span class="govuk-details__summary-text">
+                    Advanced Settings
+                  </span>
+                </summary>
+                <div class="govuk-details__text">
+                  <div class="govuk-form-group">
+                    <label class="govuk-label" for="brightness-threshold">
+                      Brightness Threshold (0.0 - 1.0)
+                    </label>
+                    <div class="govuk-hint">
+                      Adjust vectorization cutoff threshold. Lower values catch lighter lines.
+                    </div>
+                    <input class="govuk-input govuk-input--width-5" id="brightness-threshold" name="brightnessThreshold" type="number" step="0.05" min="0.0" max="1.0" value="0.45">
+                  </div>
+                  
+                  <div class="govuk-form-group">
+                    <label class="govuk-label" for="inkscape-path-override">
+                      Custom Inkscape Path
+                    </label>
+                    <div class="govuk-hint">
+                      e.g., C:\Program Files\Inkscape\bin\inkscape.exe (leave blank to search system path)
+                    </div>
+                    <input class="govuk-input" id="inkscape-path-override" name="inkscapePathOverride" type="text">
+                  </div>
+                </div>
+              </details>
+
+              <!-- Upload & Process Form -->
+              <h2 class="govuk-heading-l">2. Input Image</h2>
+              
+              <div id="drag-drop-area" class="drag-drop-zone">
+                <p class="govuk-body govuk-!-font-weight-bold govuk-!-margin-bottom-1">Drag and drop file here</p>
+                <p class="govuk-body govuk-!-margin-bottom-1">or</p>
+                <label for="image-upload" class="govuk-button govuk-button--secondary govuk-!-margin-bottom-0">Choose file</label>
+                <input class="govuk-file-upload" id="image-upload" name="imageUpload" type="file" accept="image/*" style="display:none;" onchange="handleFileSelect(event)">
+              </div>
+
+              <div id="selected-file-info" class="govuk-body govuk-!-font-weight-bold" style="display:none; color: #00703c;">
+                Selected file: <span id="file-name-display">None</span>
+              </div>
+
+              <button class="govuk-button" data-module="govuk-button" onclick="startVectorization()">
+                Trace and Convert to SVG
+              </button>
+            </div>
+
+            <!-- Right Side: Previews -->
+            <div class="govuk-grid-column-one-half">
+              <h2 class="govuk-heading-l">Preview Panel</h2>
+              
+              <h3 class="govuk-heading-s govuk-!-margin-bottom-1">Original Image</h3>
+              <div class="preview-container">
+                <div id="original-preview-box" class="preview-box">
+                  <span class="govuk-hint">No image uploaded</span>
+                </div>
+              </div>
+
+              <h3 class="govuk-heading-s govuk-!-margin-bottom-1">Vector SVG Output</h3>
+              <div class="preview-container">
+                <div id="vector-preview-box" class="preview-box">
+                  <span class="govuk-hint">Awaiting conversion...</span>
+                </div>
+              </div>
+
+              <a id="download-button" class="govuk-button govuk-button--secondary" style="display:none;" href="#" download="converted.svg">
+                Download SVG File
+              </a>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- ======================= BATCH FOLDER PROCESSING TAB ======================= -->
+        <div class="govuk-tabs__panel tab-content" id="tab-batch">
+          <div class="govuk-grid-row">
+            
+            <div class="govuk-grid-column-two-thirds">
+              <h2 class="govuk-heading-l">Batch Process Directories</h2>
+              <p class="govuk-body">
+                Batch processes all raster images within a local source folder (such as a locally synced Google Drive folder) and saves the generated vector SVGs to a designated destination folder.
+              </p>
+
+              <!-- Batch Input Form -->
+              <div class="govuk-form-group">
+                <label class="govuk-label govuk-label--m" for="batch-source-dir">
+                  Source Folder Path
+                </label>
+                <div class="govuk-hint">
+                  Absolute path to directory containing source images.
+                </div>
+                <input class="govuk-input" id="batch-source-dir" type="text" placeholder="/home/kiran/GoogleDrive/Input">
+              </div>
+
+              <div class="govuk-form-group">
+                <label class="govuk-label govuk-label--m" for="batch-output-dir">
+                  Destination Folder Path
+                </label>
+                <div class="govuk-hint">
+                  Absolute path to write final vectorized SVGs.
+                </div>
+                <input class="govuk-input" id="batch-output-dir" type="text" placeholder="/home/kiran/GoogleDrive/Output">
+              </div>
+
+              <!-- Batch Button -->
+              <button class="govuk-button" data-module="govuk-button" onclick="startBatchJob()">
+                Start Batch Run
+              </button>
+
+              <!-- Live Processing Status -->
+              <div id="batch-status-panel" style="display:none; margin-top: 30px;">
+                <h3 class="govuk-heading-m">Batch Execution Status</h3>
+                
+                <!-- GDS Style Notification/Status Bar -->
+                <div class="govuk-panel govuk-panel--confirmation" id="batch-running-indicator" style="background-color: #1d70b8; text-align: left; padding: 15px;">
+                  <h4 class="govuk-panel__title" style="font-size: 20px; margin-bottom: 5px;" id="batch-status-text">
+                    Status: Initializing...
+                  </h4>
+                  <div class="govuk-panel__body" style="font-size: 16px;">
+                    Progress: <span id="batch-progress-count">0 / 0</span> files
+                  </div>
+                </div>
+
+                <div class="log-terminal" id="batch-log-window">
+                  Ready to process...
+                </div>
+              </div>
+
+            </div>
+
+          </div>
+        </div>
+
+      </div>
+
+    </main>
+  </div>
+
+  <footer class="govuk-footer" role="contentinfo">
+    <div class="govuk-width-container">
+      <div class="govuk-footer__meta">
+        <div class="govuk-footer__meta-item govuk-footer__meta-item--grow">
+          <span class="govuk-footer__licence-description">
+            Local service built using the GOV.UK Design System guidelines.
+          </span>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Script logic to power interactive page -->
+  <script>
+    let selectedFile = null;
+    let currentBatchJobId = null;
+    let batchInterval = null;
+
+    // Check system capabilities on load
+    window.addEventListener('DOMContentLoaded', async () => {
+      try {
+        const res = await fetch('/api/check-environment');
+        const data = await res.json();
+        if (!data.inkscape_installed) {
+          document.getElementById('env-warning-banner').style.display = 'block';
+        }
+      } catch (e) {
+        console.error("Environment check failed:", e);
+      }
+    });
+
+    // Tab switching utility
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-content').forEach(tab => {
+        tab.classList.remove('active');
+      });
+      document.querySelectorAll('.govuk-tabs__list-item').forEach(li => {
+        li.classList.remove('govuk-tabs__list-item--selected');
+      });
+
+      if (tabId === 'single-image') {
+        document.getElementById('tab-single').classList.add('active');
+        document.getElementById('tab-single-header').classList.add('govuk-tabs__list-item--selected');
+      } else {
+        document.getElementById('tab-batch').classList.add('active');
+        document.getElementById('tab-batch-header').classList.add('govuk-tabs__list-item--selected');
+      }
+    }
+
+    // Handle show/hide settings depending on category selection
+    function toggleImageType() {
+      const isAI = document.getElementById('type-ai').checked;
+      const lwGroup = document.getElementById('line-weight-group');
+      const thickenCheck = document.getElementById('thicken-lines');
+      
+      if (isAI) {
+        thickenCheck.checked = true;
+      } else {
+        thickenCheck.checked = false;
+      }
+    }
+
+    // Init display
+    toggleImageType();
+
+    // Drag and Drop files handlers
+    const dragDropArea = document.getElementById('drag-drop-area');
+    
+    dragDropArea.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dragDropArea.classList.add('dragover');
+    });
+
+    dragDropArea.addEventListener('dragleave', () => {
+      dragDropArea.classList.remove('dragover');
+    });
+
+    dragDropArea.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dragDropArea.classList.remove('dragover');
+      if (e.dataTransfer.files.length > 0) {
+        storeFile(e.dataTransfer.files[0]);
+      }
+    });
+
+    function handleFileSelect(event) {
+      if (event.target.files.length > 0) {
+        storeFile(event.target.files[0]);
+      }
+    }
+
+    function storeFile(file) {
+      selectedFile = file;
+      document.getElementById('file-name-display').innerText = file.name;
+      document.getElementById('selected-file-info').style.display = 'block';
+
+      // Load preview in original box
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const box = document.getElementById('original-preview-box');
+        box.innerHTML = `<img src="${e.target.result}" alt="Original image">`;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // Call API for single file vectorization
+    async function startVectorization() {
+      if (!selectedFile) {
+        alert("Please select or drop an image file first.");
+        return;
+      }
+
+      const outBox = document.getElementById('vector-preview-box');
+      outBox.innerHTML = '<span class="govuk-body">Processing vectorization, please wait...</span>';
+      document.getElementById('download-button').style.display = 'none';
+
+      const formData = new FormData();
+      formData.append('file', selectedFile);
+      formData.append('image_type', document.querySelector('input[name="imageType"]:checked').value);
+      formData.append('canvas_size_inch', document.getElementById('canvas-size').value);
+      formData.append('line_weight', document.getElementById('line-weight').value);
+      formData.append('brightness_threshold', document.getElementById('brightness-threshold').value);
+      formData.append('thicken_lines', document.getElementById('thicken-lines').checked);
+      
+      const customPath = document.getElementById('inkscape-path-override').value;
+      if (customPath) {
+        formData.append('inkscape_path_override', customPath);
+      }
+
+      try {
+        const response = await fetch('/api/vectorize', {
+          method: 'POST',
+          body: formData
+        });
+
+        if (!response.ok) {
+          const errData = await response.json();
+          throw new Error(errData.error || "Failed to trace image");
+        }
+
+        const blob = await response.blob();
+        const url = URL.createObjectURL(blob);
+        
+        // Show SVG in preview box
+        outBox.innerHTML = `<img src="${url}" alt="Vectorized Output">`;
+        
+        // Enable download link
+        const downloadBtn = document.getElementById('download-button');
+        downloadBtn.href = url;
+        downloadBtn.download = `vectorized_${selectedFile.name.split('.')[0]}.svg`;
+        downloadBtn.style.display = 'inline-block';
+
+      } catch (err) {
+        outBox.innerHTML = `<span class="govuk-body" style="color: #d4351c; font-weight: bold;">Error: ${err.message}</span>`;
+      }
+    }
+
+    // Call API for batch jobs
+    async function startBatchJob() {
+      const sourceDir = document.getElementById('batch-source-dir').value.trim();
+      const outputDir = document.getElementById('batch-output-dir').value.trim();
+
+      if (!sourceDir || !outputDir) {
+        alert("Please enter both the Source and Destination folder paths.");
+        return;
+      }
+
+      document.getElementById('batch-status-panel').style.display = 'block';
+      const logWindow = document.getElementById('batch-log-window');
+      logWindow.innerHTML = "Initializing background task...\n";
+
+      const formData = new FormData();
+      formData.append('source_dir', sourceDir);
+      formData.append('output_dir', outputDir);
+      formData.append('image_type', document.querySelector('input[name="imageType"]:checked').value);
+      formData.append('canvas_size_inch', document.getElementById('canvas-size').value);
+      formData.append('line_weight', document.getElementById('line-weight').value);
+      formData.append('brightness_threshold', document.getElementById('brightness-threshold').value);
+      formData.append('thicken_lines', document.getElementById('thicken-lines').checked);
+      
+      const customPath = document.getElementById('inkscape-path-override').value;
+      if (customPath) {
+        formData.append('inkscape_path_override', customPath);
+      }
+
+      try {
+        const response = await fetch('/api/batch', {
+          method: 'POST',
+          body: formData
+        });
+
+        if (!response.ok) {
+          const errData = await response.json();
+          throw new Error(errData.error || "Failed to start batch job");
+        }
+
+        const data = await response.json();
+        currentBatchJobId = data.job_id;
+        
+        logWindow.innerHTML += `Job started: ID ${currentBatchJobId}\nPolling for progress...\n`;
+        
+        // Start polling status
+        if (batchInterval) clearInterval(batchInterval);
+        batchInterval = setInterval(pollBatchStatus, 1500);
+
+      } catch (err) {
+        logWindow.innerHTML += `Error launching batch job: ${err.message}\n`;
+        document.getElementById('batch-running-indicator').style.backgroundColor = '#d4351c';
+        document.getElementById('batch-status-text').innerText = "Status: Failed";
+      }
+    }
+
+    async function pollBatchStatus() {
+      if (!currentBatchJobId) return;
+
+      try {
+        const response = await fetch(`/api/batch/${currentBatchJobId}`);
+        if (!response.ok) return;
+
+        const data = await response.json();
+        const indicator = document.getElementById('batch-running-indicator');
+        const statusText = document.getElementById('batch-status-text');
+        const progressCount = document.getElementById('batch-progress-count');
+        const logWindow = document.getElementById('batch-log-window');
+
+        progressCount.innerText = `${data.processed} / ${data.total}`;
+
+        if (data.status === 'processing') {
+          indicator.style.backgroundColor = '#1d70b8';
+          statusText.innerText = `Status: Processing (${data.success} successful, ${data.failed} failed)`;
+        } else if (data.status === 'completed') {
+          indicator.style.backgroundColor = '#00703c';
+          statusText.innerText = "Status: Completed successfully";
+          clearInterval(batchInterval);
+          
+          logWindow.innerHTML += `\n--- Job Finished ---\n`;
+          logWindow.innerHTML += `Total images processed: ${data.total}\n`;
+          logWindow.innerHTML += `Success count: ${data.success}\n`;
+          logWindow.innerHTML += `Failed count: ${data.failed}\n`;
+          if (data.errors && data.errors.length > 0) {
+            logWindow.innerHTML += `Errors encountered:\n`;
+            data.errors.forEach(err => {
+              logWindow.innerHTML += `  - ${err}\n`;
+            });
+          }
+          logWindow.scrollTop = logWindow.scrollHeight;
+        } else if (data.status === 'error') {
+          indicator.style.backgroundColor = '#d4351c';
+          statusText.innerText = `Status: Error - ${data.message}`;
+          clearInterval(batchInterval);
+        }
+      } catch (e) {
+        console.error("Polling error:", e);
+      }
+    }
+  </script>
+</body>
+</html>
