@@ -651,7 +651,22 @@
         const data = await res.json();
         
         if (!data.potrace_installed) {
-          document.getElementById('env-warning-banner').style.display = 'flex';
+          const banner = document.getElementById('env-warning-banner');
+          const warningTextElem = banner.querySelector('.govuk-warning-text__text');
+          
+          let installGuide = "Potrace is not detected on your system. ";
+          if (data.os.startsWith('linux')) {
+            installGuide += "Please run 'sudo apt install potrace' in your terminal to install it.";
+          } else if (data.os.startsWith('darwin')) {
+            installGuide += "Please run 'brew install potrace' in your terminal to install it.";
+          } else if (data.os.startsWith('win')) {
+            installGuide += "Please download Potrace from the official page, extract the zip, and add 'potrace.exe' to your system PATH.";
+          } else {
+            installGuide += "Please install Potrace and add it to your system PATH.";
+          }
+          
+          warningTextElem.innerText = installGuide;
+          banner.style.display = 'flex';
         }
       } catch (e) {
         console.error("Environment check failed:", e);
