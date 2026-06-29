@@ -371,6 +371,14 @@ def check_batch_status(job_id: str):
         return JSONResponse(status_code=404, content={"error": "Job not found"})
     return batch_jobs[job_id]
 
+@app.get("/favicon.ico", include_in_schema=False)
+@app.get("/favicon.svg", include_in_schema=False)
+def get_favicon():
+    favicon_path = os.path.join(os.path.dirname(__file__), "static", "favicon.svg")
+    if os.path.exists(favicon_path):
+        return FileResponse(favicon_path, media_type="image/svg+xml")
+    return JSONResponse(status_code=404, content={"error": "Favicon not found"})
+
 # Serve single-page frontend
 @app.get("/", response_class=HTMLResponse)
 def read_index():
