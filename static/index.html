@@ -374,6 +374,26 @@
     .govuk-footer__meta-item {
       font-size: 16px;
     }
+    
+    /* Folder Picker CSS */
+    .folder-item {
+      padding: 10px 15px;
+      border-bottom: 1px solid #b1b4b6;
+      cursor: pointer;
+      font-size: 18px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .folder-item:hover {
+      background-color: #f3f2f1;
+      color: #1d70b8;
+      text-decoration: underline;
+    }
+    .folder-item.parent-dir {
+      background-color: #dbdad9;
+      font-weight: bold;
+    }
   </style>
 </head>
 <body>
@@ -575,7 +595,10 @@
                 <div class="govuk-hint">
                   Absolute path to directory containing source images.
                 </div>
-                <input class="govuk-input" id="batch-source-dir" type="text" placeholder="/home/kiran/GoogleDrive/Input">
+                <div style="display: flex; gap: 10px;">
+                  <input class="govuk-input" id="batch-source-dir" type="text" placeholder="/home/kiran/GoogleDrive/Input">
+                  <button class="govuk-button govuk-button--secondary" style="margin-top: 0; white-space: nowrap;" onclick="openFolderPicker('batch-source-dir')">Browse...</button>
+                </div>
               </div>
 
               <div class="govuk-form-group">
@@ -585,7 +608,10 @@
                 <div class="govuk-hint">
                   Absolute path to write final vectorized SVGs.
                 </div>
-                <input class="govuk-input" id="batch-output-dir" type="text" placeholder="/home/kiran/GoogleDrive/Output">
+                <div style="display: flex; gap: 10px;">
+                  <input class="govuk-input" id="batch-output-dir" type="text" placeholder="/home/kiran/GoogleDrive/Output">
+                  <button class="govuk-button govuk-button--secondary" style="margin-top: 0; white-space: nowrap;" onclick="openFolderPicker('batch-output-dir')">Browse...</button>
+                </div>
               </div>
 
               <!-- Batch Button -->
@@ -865,6 +891,96 @@
         console.error("Polling error:", e);
       }
     }
+
+    // Folder Picker JS Logic
+    let currentTargetInputId = null;
+    let pickerCurrentPath = "";
+
+    async function openFolderPicker(inputId) {
+      currentTargetInputId = inputId;
+      const currentVal = document.getElementById(inputId).value.trim();
+      document.getElementById('folder-picker-modal').style.display = 'flex';
+      await loadFolderDirectory(currentVal || "");
+    }
+
+    function closeFolderPicker() {
+      document.getElementById('folder-picker-modal').style.display = 'none';
+    }
+
+    async function loadFolderDirectory(path) {
+      const listContainer = document.getElementById('folder-picker-list');
+      const breadcrumbs = document.getElementById('folder-picker-breadcrumbs');
+      listContainer.innerHTML = '<div style="padding: 15px;" class="govuk-body">Loading directories...</div>';
+      
+      try {
+        const url = path ? `/api/browse-folders?path=${encodeURIComponent(path)}` : '/api/browse-folders';
+        const res = await fetch(url);
+        if (!res.ok) {
+          const err = await res.json();
+          throw new Error(err.error || "Failed to load directory");
+        }
+        
+        const data = await res.json();
+        pickerCurrentPath = data.current_path;
+        breadcrumbs.innerText = `Current: ${pickerCurrentPath}`;
+        
+        listContainer.innerHTML = "";
+        
+        // Add Parent Directory Link
+        if (data.parent_path) {
+          const parentDiv = document.createElement('div');
+          parentDiv.className = 'folder-item parent-dir';
+          parentDiv.innerHTML = '📁 <strong>.. (Up to parent folder)</strong>';
+          parentDiv.onclick = () => loadFolderDirectory(data.parent_path);
+          listContainer.appendChild(parentDiv);
+        }
+        
+        if (data.folders.length === 0) {
+          const emptyDiv = document.createElement('div');
+          emptyDiv.style.padding = '15px';
+          emptyDiv.className = 'govuk-body govuk-hint';
+          emptyDiv.innerText = "No subfolders found in this directory.";
+          listContainer.appendChild(emptyDiv);
+        } else {
+          data.folders.forEach(folder => {
+            const itemDiv = document.createElement('div');
+            itemDiv.className = 'folder-item';
+            itemDiv.innerHTML = `📁 ${folder}`;
+            itemDiv.onclick = () => loadFolderDirectory(pickerCurrentPath + (pickerCurrentPath.endsWith('/') ? '' : '/') + folder);
+            listContainer.appendChild(itemDiv);
+          });
+        }
+      } catch (e) {
+        listContainer.innerHTML = `<div style="padding: 15px; color: #d4351c;" class="govuk-body"><strong>Error:</strong> ${e.message}</div>`;
+      }
+    }
+
+    function confirmFolderSelection() {
+      if (currentTargetInputId && pickerCurrentPath) {
+        document.getElementById(currentTargetInputId).value = pickerCurrentPath;
+      }
+      closeFolderPicker();
+    }
   </script>
+
+  <!-- GDS Style Folder Picker Modal Overlay -->
+  <div id="folder-picker-modal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(11, 12, 12, 0.6); z-index: 1000; align-items: center; justify-content: center;">
+    <div style="background: #ffffff; border: 5px solid #0b0c0c; width: 90%; max-width: 600px; padding: 25px; max-height: 80vh; display: flex; flex-direction: column;">
+      <h3 class="govuk-heading-l" style="margin-top: 0; border-bottom: 2px solid #b1b4b6; padding-bottom: 10px;">Select Folder</h3>
+      
+      <div id="folder-picker-breadcrumbs" class="govuk-body" style="font-size: 16px; margin-bottom: 15px; word-break: break-all; background: #f3f2f1; padding: 8px; border: 1px solid #b1b4b6;">
+        Current: Loading...
+      </div>
+
+      <div id="folder-picker-list" style="border: 2px solid #0b0c0c; flex-grow: 1; overflow-y: auto; min-height: 200px; max-height: 350px; background: #ffffff; margin-bottom: 20px;">
+        <!-- Loaded dynamically -->
+      </div>
+
+      <div style="display: flex; gap: 15px; justify-content: flex-end;">
+        <button class="govuk-button" style="margin-bottom: 0;" onclick="confirmFolderSelection()">Select Current Folder</button>
+        <button class="govuk-button govuk-button--secondary" style="margin-bottom: 0; margin-top: 0;" onclick="closeFolderPicker()">Cancel</button>
+      </div>
+    </div>
+  </div>
 </body>
 </html>
