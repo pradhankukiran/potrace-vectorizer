@@ -407,6 +407,46 @@ def check_batch_status(job_id: str):
         return JSONResponse(status_code=404, content={"error": "Job not found"})
     return batch_jobs[job_id]
 
+@app.get("/api/browse-folders")
+def browse_folders(path: Optional[str] = None):
+    """Lists directories in a path for the front-end folder explorer."""
+    if not path:
+        path = os.path.expanduser("~")
+    
+    # Standardize path
+    path = os.path.abspath(path)
+    
+    if not os.path.exists(path) or not os.path.isdir(path):
+        return JSONResponse(status_code=400, content={"error": f"Path '{path}' is not a valid directory."})
+        
+    try:
+        entries = os.listdir(path)
+        folders = []
+        for entry in entries:
+            # Skip hidden files/folders
+            if entry.startswith('.'):
+                continue
+            full_path = os.path.join(path, entry)
+            try:
+                if os.path.isdir(full_path):
+                    folders.append(entry)
+            except OSError:
+                pass
+                
+        folders.sort(key=str.lower)
+        
+        parent_path = os.path.dirname(path)
+        if parent_path == path:  # At system root
+            parent_path = None
+            
+        return {
+            "current_path": path,
+            "parent_path": parent_path,
+            "folders": folders
+        }
+    except Exception as e:
+        return JSONResponse(status_code=500, content={"error": str(e)})
+
 # Serve single-page frontend
 @app.get("/", response_class=HTMLResponse)
 def read_index():
