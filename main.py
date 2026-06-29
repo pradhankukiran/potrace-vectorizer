@@ -212,11 +212,12 @@ def execute_trace(
     # For simple brightness cutoff, we can try running with selection-trace
     # Default selection-trace works nicely. In Inkscape 1.2+ we can configure actions:
     # "select-all; selection-trace; export-filename:output; export-do;"
-    actions = f"select-all;selection-trace;export-filename:{output_file};export-do"
+    actions = f"select-all;selection-trace;export-filename:{output_file};export-do;quit"
     
     cmd = [
         inkscape_path,
         input_file,
+        "--batch-process",
         "--actions",
         actions
     ]
