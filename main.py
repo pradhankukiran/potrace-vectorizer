@@ -206,50 +206,98 @@ def execute_trace(
     inkscape_path: str,
     brightness_threshold: float = 0.45
 ) -> str:
-    """Invokes Inkscape CLI to perform Trace Bitmap."""
-    # Build actions command
-    # selection-trace scans, smooth, stack, remove_background, speckles, smooth_corners, optimize
-    # For simple brightness cutoff, we can try running with selection-trace
-    # Default selection-trace works nicely. In Inkscape 1.2+ we can configure actions:
-    # "select-all; selection-trace; export-filename:output; export-do;"
-    actions = f"select-all;selection-trace;export-filename:{output_file};export-do;quit"
+    """Invokes Potrace (primary) or Inkscape CLI (fallback) to perform Trace Bitmap."""
+    potrace_path = shutil.which("potrace")
     
-    cmd = [
-        inkscape_path,
-        input_file,
-        "--batch-process",
-        "--actions",
-        actions
-    ]
-    
-    # Run with Xvfb fallback wrapper on Linux in case headless complains about display
-    if sys.platform.startswith('linux') and not os.environ.get('DISPLAY'):
-        if shutil.which("xvfb-run"):
-            cmd = ["xvfb-run", "-a"] + cmd
+    if potrace_path:
+        # 1. Primary Engine: Pure Potrace (super fast, robust, no GUI required)
+        from PIL import Image
+        temp_bmp_path = None
+        try:
+            # Pre-process image to 1-bit BMP using Pillow
+            with Image.open(input_file) as img:
+                img_gray = img.convert('L')
+                # Thresholding
+                threshold_val = int(brightness_threshold * 255)
+                img_mono = img_gray.point(lambda p: 255 if p > threshold_val else 0)
+                img_bitmap = img_mono.convert('1')
+                
+                with tempfile.NamedTemporaryFile(suffix='.bmp', delete=False) as tmp_bmp:
+                    temp_bmp_path = tmp_bmp.name
+                img_bitmap.save(temp_bmp_path)
             
-    result = subprocess.run(cmd, capture_output=True, text=True)
-    if result.returncode != 0:
-        # Fallback to standard export if selection-trace fails, just in case
-        raise Exception(
-            f"Inkscape CLI execution failed (Code {result.returncode}).\n"
-            f"Stderr: {result.stderr}\n"
-            f"Stdout: {result.stdout}"
-        )
+            # Run potrace
+            # -s: SVG output
+            # -o: output file
+            cmd = [potrace_path, "-s", "-o", output_file, temp_bmp_path]
+            result = subprocess.run(cmd, capture_output=True, text=True)
+            if result.returncode != 0:
+                raise Exception(f"Potrace failed: {result.stderr}")
+                
+            if not os.path.exists(output_file) or os.path.getsize(output_file) == 0:
+                raise Exception("Potrace executed but did not generate a valid SVG.")
+            return output_file
+        finally:
+            if temp_bmp_path and os.path.exists(temp_bmp_path):
+                os.remove(temp_bmp_path)
+    else:
+        # 2. Fallback Engine: Inkscape CLI (with GUI context)
+        # selection-trace scans, smooth, stack, remove_background, speckles, smooth_corners, optimize
+        actions = f"select-all;selection-trace;export-filename:{output_file};export-do;quit"
         
-    if not os.path.exists(output_file) or os.path.getsize(output_file) == 0:
-        raise Exception("Inkscape completed but did not generate a valid SVG output.")
+        cmd = [
+            inkscape_path,
+            input_file,
+            "--batch-process",
+            "--actions",
+            actions
+        ]
         
-    return output_file
+        # Run with Xvfb fallback wrapper on Linux in case headless complains about display
+        if sys.platform.startswith('linux') and not os.environ.get('DISPLAY'):
+            if shutil.which("xvfb-run"):
+                cmd = ["xvfb-run", "-a"] + cmd
+                
+        result = subprocess.run(cmd, capture_output=True, text=True)
+        if result.returncode != 0:
+            raise Exception(
+                f"Inkscape CLI execution failed (Code {result.returncode}).\n"
+                f"Stderr: {result.stderr}\n"
+                f"Stdout: {result.stdout}"
+            )
+            
+        # Check if the output file contains paths. If it doesn't, selection-trace failed
+        if os.path.exists(output_file):
+            try:
+                tree = ET.parse(output_file)
+                root = tree.getroot()
+                has_vector_paths = any(elem.tag.split('}')[-1] in ['path', 'polyline', 'polygon', 'rect', 'circle', 'ellipse'] for elem in root.iter())
+                if not has_vector_paths:
+                    raise Exception(
+                        "Inkscape completed but could not perform vector tracing because the 'selection-trace' action is not registered in this environment.\n"
+                        "To resolve this, please install potrace on your system:\n"
+                        "  sudo apt install potrace"
+                    )
+            except Exception as e:
+                if "selection-trace" in str(e):
+                    raise e
+            
+        if not os.path.exists(output_file) or os.path.getsize(output_file) == 0:
+            raise Exception("Inkscape completed but did not generate a valid SVG output.")
+            
+        return output_file
 
 @app.get("/api/check-environment")
 def check_environment():
-    """Verify if Inkscape is installed."""
+    """Verify if Inkscape and Potrace are installed."""
     ink_path = get_inkscape_path()
     xvfb_present = shutil.which("xvfb-run") is not None if sys.platform.startswith('linux') else True
+    potrace_present = shutil.which("potrace") is not None
     return {
         "inkscape_installed": ink_path is not None,
         "inkscape_path": ink_path,
         "xvfb_available": xvfb_present,
+        "potrace_installed": potrace_present,
         "os": sys.platform
     }
 
