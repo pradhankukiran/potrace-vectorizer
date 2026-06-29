@@ -1,18 +1,323 @@
 <!DOCTYPE html>
-<html lang="en" class="govuk-template">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <title>SVG Vectorization Service - GOV.UK</title>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0b0c0c">
-
-  <!-- GOV.UK Frontend CSS -->
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/govuk-frontend@5.3.0/dist/govuk-frontend.min.css">
   
   <style>
-    /* Custom spacing and overrides to fit preview boxes cleanly */
+    /* Complete self-contained styling following UK GOV.UK Design System (GDS) */
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      font-family: "GDS Transport", Arial, Helvetica, sans-serif;
+      background-color: #f3f2f1;
+      color: #0b0c0c;
+      margin: 0;
+      padding: 0;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* GDS Header */
+    .govuk-header {
+      background-color: #0b0c0c;
+      color: #ffffff;
+      padding: 10px 0;
+      border-bottom: 10px solid #1d70b8; /* Royal Blue bar */
+    }
+    .govuk-header__container {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 0 15px;
+      display: flex;
+      align-items: center;
+    }
+    .govuk-header__logo {
+      font-size: 24px;
+      font-weight: bold;
+    }
+    .govuk-header__link {
+      color: #ffffff;
+      text-decoration: none;
+    }
+    .govuk-header__product-name {
+      font-weight: normal;
+      margin-left: 10px;
+      padding-left: 10px;
+      border-left: 2px solid #ffffff;
+    }
+
+    /* Layout container */
+    .govuk-width-container {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 0 15px;
+    }
+
+    /* Beta Banner */
+    .govuk-phase-banner {
+      padding: 12px 0;
+      border-bottom: 1px solid #b1b4b6;
+      margin-bottom: 30px;
+      font-size: 16px;
+    }
+    .govuk-tag {
+      background-color: #1d70b8;
+      color: #ffffff;
+      font-weight: bold;
+      padding: 2px 8px;
+      text-transform: uppercase;
+      font-size: 14px;
+      display: inline-block;
+      margin-right: 10px;
+    }
+
+    /* Headings */
+    .govuk-heading-xl {
+      font-size: 44px;
+      font-weight: 800;
+      margin-top: 30px;
+      margin-bottom: 20px;
+      color: #0b0c0c;
+    }
+    .govuk-heading-l {
+      font-size: 28px;
+      font-weight: 700;
+      margin-top: 25px;
+      margin-bottom: 20px;
+      color: #0b0c0c;
+      border-bottom: 4px solid #0b0c0c;
+      padding-bottom: 5px;
+    }
+    .govuk-heading-m {
+      font-size: 22px;
+      font-weight: 700;
+      margin-top: 20px;
+      margin-bottom: 10px;
+    }
+    .govuk-heading-s {
+      font-size: 18px;
+      font-weight: 700;
+      margin-top: 15px;
+      margin-bottom: 5px;
+    }
+
+    /* Body Text */
+    .govuk-body {
+      font-size: 19px;
+      margin-top: 0;
+      margin-bottom: 15px;
+    }
+    .govuk-body-l {
+      font-size: 22px;
+      margin-top: 0;
+      margin-bottom: 20px;
+      color: #505a5f;
+    }
+    .govuk-hint {
+      font-size: 16px;
+      color: #505a5f;
+      margin-top: 2px;
+      margin-bottom: 10px;
+      display: block;
+    }
+
+    /* Grid Layout */
+    .govuk-grid-row {
+      display: flex;
+      flex-wrap: wrap;
+      margin-left: -15px;
+      margin-right: -15px;
+    }
+    .govuk-grid-column-two-thirds {
+      width: 66.66%;
+      padding: 0 15px;
+    }
+    .govuk-grid-column-one-half {
+      width: 50%;
+      padding: 0 15px;
+    }
+    @media (max-width: 768px) {
+      .govuk-grid-column-one-half, .govuk-grid-column-two-thirds {
+        width: 100%;
+      }
+      .govuk-grid-row {
+        flex-direction: column;
+      }
+    }
+
+    /* Form groups & controls */
+    .govuk-form-group {
+      margin-bottom: 25px;
+    }
+    .govuk-label {
+      display: block;
+      font-size: 19px;
+      font-weight: 700;
+      margin-bottom: 5px;
+    }
+    .govuk-input {
+      font-family: inherit;
+      font-size: 19px;
+      padding: 8px;
+      border: 2px solid #0b0c0c;
+      background-color: #ffffff;
+      width: 100%;
+    }
+    .govuk-input:focus {
+      outline: 3px solid #ffdd00;
+      outline-offset: 0;
+    }
+    .govuk-input--width-5 {
+      max-width: 100px;
+    }
+
+    /* Radio buttons & Checkboxes */
+    .govuk-radios__item {
+      display: flex;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .govuk-radios__input {
+      width: 28px;
+      height: 28px;
+      margin-right: 12px;
+      cursor: pointer;
+      accent-color: #0b0c0c;
+    }
+    .govuk-radios__label {
+      font-size: 19px;
+      font-weight: 400;
+      cursor: pointer;
+    }
+    .govuk-checkboxes__item {
+      display: flex;
+      align-items: center;
+      margin-top: 8px;
+    }
+    .govuk-checkboxes__input {
+      width: 28px;
+      height: 28px;
+      margin-right: 12px;
+      cursor: pointer;
+      accent-color: #0b0c0c;
+    }
+    .govuk-checkboxes__label {
+      font-size: 17px;
+      cursor: pointer;
+    }
+
+    /* Details/collapsible */
+    .govuk-details {
+      margin-bottom: 25px;
+    }
+    .govuk-details__summary {
+      cursor: pointer;
+      color: #1d70b8;
+      text-decoration: underline;
+      font-size: 19px;
+    }
+    .govuk-details__text {
+      padding: 15px;
+      border-left: 4px solid #b1b4b6;
+      background-color: #ffffff;
+      margin-top: 10px;
+    }
+
+    /* Buttons */
+    .govuk-button {
+      font-family: inherit;
+      font-size: 19px;
+      font-weight: bold;
+      background-color: #00703c; /* GDS Green */
+      color: #ffffff;
+      border: none;
+      border-bottom: 3px solid #002411;
+      padding: 10px 20px;
+      cursor: pointer;
+      display: inline-block;
+      text-decoration: none;
+      text-align: center;
+    }
+    .govuk-button:hover {
+      background-color: #005a30;
+    }
+    .govuk-button:active {
+      background-color: #00703c;
+      outline: 3px solid #ffdd00;
+    }
+    .govuk-button--secondary {
+      background-color: #f3f2f1;
+      color: #0b0c0c;
+      border: 2px solid #0b0c0c;
+      border-bottom: 2px solid #0b0c0c;
+      padding: 8px 18px;
+      margin-top: 10px;
+    }
+    .govuk-button--secondary:hover {
+      background-color: #dbdad9;
+    }
+
+    /* Tabs */
+    .govuk-tabs__list {
+      list-style: none;
+      padding: 0;
+      margin: 0 0 30px 0;
+      display: flex;
+      border-bottom: 2px solid #b1b4b6;
+    }
+    .govuk-tabs__list-item {
+      margin-bottom: -2px;
+    }
+    .govuk-tabs__tab {
+      display: block;
+      padding: 12px 20px;
+      text-decoration: none;
+      color: #0b0c0c;
+      font-size: 19px;
+      border: 2px solid transparent;
+    }
+    .govuk-tabs__list-item--selected {
+      background-color: #ffffff;
+      border: 2px solid #b1b4b6;
+      border-bottom-color: #ffffff;
+    }
+    .govuk-tabs__list-item--selected .govuk-tabs__tab {
+      font-weight: bold;
+    }
+
+    /* Warning Text banner */
+    .govuk-warning-text {
+      background-color: #fff9e6;
+      border-left: 10px solid #f47a24;
+      padding: 15px;
+      margin-bottom: 30px;
+      display: flex;
+      align-items: center;
+    }
+    .govuk-warning-text__icon {
+      font-size: 32px;
+      font-weight: bold;
+      color: #f47a24;
+      margin-right: 15px;
+      border: 3px solid #f47a24;
+      border-radius: 50%;
+      width: 44px;
+      height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .govuk-warning-text__text {
+      font-size: 18px;
+    }
+
+    /* Previews & Drag-Drop */
     .preview-container {
-      border: 5px solid #0b0c0c;
+      border: 4px solid #0b0c0c;
       background-color: #ffffff;
       padding: 15px;
       min-height: 250px;
@@ -23,58 +328,61 @@
     }
     .preview-box img, .preview-box svg {
       max-width: 100%;
-      max-height: 400px;
+      max-height: 350px;
       object-fit: contain;
     }
     .drag-drop-zone {
       border: 3px dashed #b1b4b6;
-      background-color: #f8f8f8;
-      padding: 30px;
+      background-color: #ffffff;
+      padding: 40px 20px;
       text-align: center;
       cursor: pointer;
-      margin-bottom: 20px;
+      margin-bottom: 25px;
     }
     .drag-drop-zone.dragover {
       background-color: #f3f2f1;
       border-color: #1d70b8;
     }
+
+    /* Log terminal */
     .log-terminal {
       background-color: #0b0c0c;
       color: #00ff00;
       font-family: monospace;
       padding: 15px;
-      height: 200px;
+      height: 220px;
       overflow-y: auto;
       margin-top: 15px;
-      border: 2px solid #b1b4b6;
+      border: 3px solid #0b0c0c;
     }
-    /* Tab Styling */
+
+    /* Tab content toggles */
     .tab-content {
       display: none;
     }
     .tab-content.active {
       display: block;
     }
+
+    /* Footer */
+    .govuk-footer {
+      background-color: #b1b4b6;
+      padding: 30px 0;
+      margin-top: 60px;
+      border-top: 2px solid #0b0c0c;
+    }
+    .govuk-footer__meta-item {
+      font-size: 16px;
+    }
   </style>
 </head>
-<body class="govuk-template__body">
-  
-  <script>
-    document.body.className = ((document.body.className) ? document.body.className + ' js-enabled' : 'js-enabled');
-  </script>
+<body>
 
-  <header class="govuk-header" role="banner" data-module="govuk-header">
+  <header class="govuk-header" role="banner">
     <div class="govuk-header__container govuk-width-container">
       <div class="govuk-header__logo">
-        <a href="#" class="govuk-header__link govuk-header__link--homepage">
-          <span class="govuk-header__logotype">
-            <span class="govuk-header__logotype-text">
-              GOV.UK
-            </span>
-          </span>
-          <span class="govuk-header__product-name">
-            SVG Vectorization Service
-          </span>
+        <a href="#" class="govuk-header__link">
+          GOV.UK <span class="govuk-header__product-name">SVG Vectorization Service</span>
         </a>
       </div>
     </div>
@@ -85,23 +393,20 @@
     <!-- Beta banner -->
     <div class="govuk-phase-banner">
       <p class="govuk-phase-banner__content">
-        <strong class="govuk-phase-banner__print-label govuk-tag govuk-phase-banner__content__tag">
-          Beta
-        </strong>
+        <strong class="govuk-tag">Beta</strong>
         <span class="govuk-phase-banner__text">
-          This is a custom local tool. Feedback and updates will improve it.
+          This is a custom local tool. Built following GOV.UK style guidelines.
         </span>
       </p>
     </div>
 
-    <!-- Main Content Container -->
+    <!-- Main Content -->
     <main class="govuk-main-wrapper" id="main-content" role="main">
       
       <!-- System Check Alert Banner -->
       <div id="env-warning-banner" class="govuk-warning-text" style="display:none;">
         <span class="govuk-warning-text__icon" aria-hidden="true">!</span>
         <strong class="govuk-warning-text__text">
-          <span class="govuk-warning-text__assistive">Warning</span>
           Inkscape is not detected on your system PATH. Make sure it is installed, or specify the binary location in "System Settings" below.
         </strong>
       </div>
@@ -116,18 +421,15 @@
       </div>
 
       <!-- Service Selection Tabs -->
-      <div class="govuk-tabs" data-module="govuk-tabs">
-        <h2 class="govuk-tabs__title">
-          Contents
-        </h2>
+      <div class="govuk-tabs">
         <ul class="govuk-tabs__list">
           <li class="govuk-tabs__list-item govuk-tabs__list-item--selected" id="tab-single-header">
-            <a class="govuk-tabs__tab" href="#single-image" onclick="switchTab('single-image')">
+            <a class="govuk-tabs__tab" href="#single-image" onclick="switchTab(event, 'single-image')">
               Single Image Conversion
             </a>
           </li>
           <li class="govuk-tabs__list-item" id="tab-batch-header">
-            <a class="govuk-tabs__tab" href="#batch-folder" onclick="switchTab('batch-folder')">
+            <a class="govuk-tabs__tab" href="#batch-folder" onclick="switchTab(event, 'batch-folder')">
               Batch Folder Processing
             </a>
           </li>
@@ -144,24 +446,22 @@
               <!-- Image Type Form -->
               <div class="govuk-form-group">
                 <fieldset class="govuk-fieldset">
-                  <legend class="govuk-fieldset__legend govuk-fieldset__legend--m">
-                    <h3 class="govuk-fieldset__heading">
-                      Image Category
-                    </h3>
+                  <legend class="govuk-label" style="font-size: 20px; margin-bottom: 10px;">
+                    Image Category
                   </legend>
                   <div class="govuk-hint">
                     Determines trace engines and default line thickening adjustments.
                   </div>
-                  <div class="govuk-radios" data-module="govuk-radios">
+                  <div class="govuk-radios">
                     <div class="govuk-radios__item">
                       <input class="govuk-radios__input" id="type-regular" name="imageType" type="radio" value="regular" checked onchange="toggleImageType()">
-                      <label class="govuk-label govuk-radios__label" for="type-regular">
+                      <label class="govuk-radios__label" for="type-regular">
                         Regular Raster Image (Script One)
                       </label>
                     </div>
                     <div class="govuk-radios__item">
                       <input class="govuk-radios__input" id="type-ai" name="imageType" type="radio" value="ai" onchange="toggleImageType()">
-                      <label class="govuk-label govuk-radios__label" for="type-ai">
+                      <label class="govuk-radios__label" for="type-ai">
                         AI-Generated Image (Script Two)
                       </label>
                     </div>
@@ -171,18 +471,18 @@
 
               <!-- Canvas Size -->
               <div class="govuk-form-group">
-                <label class="govuk-label govuk-label--m" for="canvas-size">
+                <label class="govuk-label" for="canvas-size">
                   Minimum Canvas Size (Inches)
                 </label>
                 <div class="govuk-hint">
-                  Outputs are scaled so the shortest side is at least this size. Defaults to 5 inches.
+                  Outputs are scaled so the shortest side is at least this size (e.g. 5.0 for 5"x5" minimum).
                 </div>
                 <input class="govuk-input govuk-input--width-5" id="canvas-size" name="canvasSize" type="number" step="0.5" value="5.0">
               </div>
 
               <!-- Line Weight Setting (For AI / Custom) -->
               <div class="govuk-form-group" id="line-weight-group">
-                <label class="govuk-label govuk-label--m" for="line-weight">
+                <label class="govuk-label" for="line-weight">
                   Target Line Weight (Points/pt)
                 </label>
                 <div class="govuk-hint">
@@ -190,18 +490,16 @@
                 </div>
                 <input class="govuk-input govuk-input--width-5" id="line-weight" name="lineWeight" type="number" step="0.05" value="0.725">
                 
-                <div class="govuk-checkboxes govuk-checkboxes--small govuk-!-margin-top-3">
-                  <div class="govuk-checkboxes__item">
-                    <input class="govuk-checkboxes__input" id="thicken-lines" name="thickenLines" type="checkbox" value="true">
-                    <label class="govuk-label govuk-checkboxes__label" for="thicken-lines">
-                      Enforce line thickening (adds outline to fill paths)
-                    </label>
-                  </div>
+                <div class="govuk-checkboxes__item">
+                  <input class="govuk-checkboxes__input" id="thicken-lines" name="thickenLines" type="checkbox" value="true">
+                  <label class="govuk-checkboxes__label" for="thicken-lines">
+                    Enforce line thickening (adds outline to fill paths)
+                  </label>
                 </div>
               </div>
 
               <!-- Details/Advanced Configuration -->
-              <details class="govuk-details" data-module="govuk-details">
+              <details class="govuk-details">
                 <summary class="govuk-details__summary">
                   <span class="govuk-details__summary-text">
                     Advanced Settings
@@ -223,7 +521,7 @@
                       Custom Inkscape Path
                     </label>
                     <div class="govuk-hint">
-                      e.g., C:\Program Files\Inkscape\bin\inkscape.exe (leave blank to search system path)
+                      e.g., C:\Program Files\Inkscape\bin\inkscape.exe
                     </div>
                     <input class="govuk-input" id="inkscape-path-override" name="inkscapePathOverride" type="text">
                   </div>
@@ -234,17 +532,17 @@
               <h2 class="govuk-heading-l">2. Input Image</h2>
               
               <div id="drag-drop-area" class="drag-drop-zone">
-                <p class="govuk-body govuk-!-font-weight-bold govuk-!-margin-bottom-1">Drag and drop file here</p>
-                <p class="govuk-body govuk-!-margin-bottom-1">or</p>
-                <label for="image-upload" class="govuk-button govuk-button--secondary govuk-!-margin-bottom-0">Choose file</label>
+                <p class="govuk-body" style="font-weight: bold; margin-bottom: 5px;">Drag and drop image file here</p>
+                <p class="govuk-body" style="margin-bottom: 5px;">or</p>
+                <label for="image-upload" class="govuk-button govuk-button--secondary" style="margin-bottom: 0;">Choose file</label>
                 <input class="govuk-file-upload" id="image-upload" name="imageUpload" type="file" accept="image/*" style="display:none;" onchange="handleFileSelect(event)">
               </div>
 
-              <div id="selected-file-info" class="govuk-body govuk-!-font-weight-bold" style="display:none; color: #00703c;">
+              <div id="selected-file-info" class="govuk-body" style="display:none; color: #00703c; font-weight: bold;">
                 Selected file: <span id="file-name-display">None</span>
               </div>
 
-              <button class="govuk-button" data-module="govuk-button" onclick="startVectorization()">
+              <button class="govuk-button" onclick="startVectorization()" style="margin-top: 15px; width: 100%;">
                 Trace and Convert to SVG
               </button>
             </div>
@@ -253,21 +551,21 @@
             <div class="govuk-grid-column-one-half">
               <h2 class="govuk-heading-l">Preview Panel</h2>
               
-              <h3 class="govuk-heading-s govuk-!-margin-bottom-1">Original Image</h3>
+              <h3 class="govuk-heading-s">Original Image</h3>
               <div class="preview-container">
                 <div id="original-preview-box" class="preview-box">
                   <span class="govuk-hint">No image uploaded</span>
                 </div>
               </div>
 
-              <h3 class="govuk-heading-s govuk-!-margin-bottom-1">Vector SVG Output</h3>
+              <h3 class="govuk-heading-s">Vector SVG Output</h3>
               <div class="preview-container">
                 <div id="vector-preview-box" class="preview-box">
                   <span class="govuk-hint">Awaiting conversion...</span>
                 </div>
               </div>
 
-              <a id="download-button" class="govuk-button govuk-button--secondary" style="display:none;" href="#" download="converted.svg">
+              <a id="download-button" class="govuk-button" style="display:none; width: 100%; background-color: #00703c;" href="#" download="converted.svg">
                 Download SVG File
               </a>
             </div>
@@ -287,7 +585,7 @@
 
               <!-- Batch Input Form -->
               <div class="govuk-form-group">
-                <label class="govuk-label govuk-label--m" for="batch-source-dir">
+                <label class="govuk-label" for="batch-source-dir">
                   Source Folder Path
                 </label>
                 <div class="govuk-hint">
@@ -297,7 +595,7 @@
               </div>
 
               <div class="govuk-form-group">
-                <label class="govuk-label govuk-label--m" for="batch-output-dir">
+                <label class="govuk-label" for="batch-output-dir">
                   Destination Folder Path
                 </label>
                 <div class="govuk-hint">
@@ -307,7 +605,7 @@
               </div>
 
               <!-- Batch Button -->
-              <button class="govuk-button" data-module="govuk-button" onclick="startBatchJob()">
+              <button class="govuk-button" onclick="startBatchJob()">
                 Start Batch Run
               </button>
 
@@ -315,12 +613,11 @@
               <div id="batch-status-panel" style="display:none; margin-top: 30px;">
                 <h3 class="govuk-heading-m">Batch Execution Status</h3>
                 
-                <!-- GDS Style Notification/Status Bar -->
-                <div class="govuk-panel govuk-panel--confirmation" id="batch-running-indicator" style="background-color: #1d70b8; text-align: left; padding: 15px;">
-                  <h4 class="govuk-panel__title" style="font-size: 20px; margin-bottom: 5px;" id="batch-status-text">
+                <div class="govuk-panel--confirmation" id="batch-running-indicator" style="background-color: #1d70b8; text-align: left; padding: 15px; border-bottom: none;">
+                  <h4 style="font-size: 20px; margin: 0 0 5px 0; color: #ffffff;" id="batch-status-text">
                     Status: Initializing...
                   </h4>
-                  <div class="govuk-panel__body" style="font-size: 16px;">
+                  <div style="font-size: 16px; color: #ffffff;">
                     Progress: <span id="batch-progress-count">0 / 0</span> files
                   </div>
                 </div>
@@ -340,19 +637,16 @@
     </main>
   </div>
 
-  <footer class="govuk-footer" role="contentinfo">
+  <footer class="govuk-footer">
     <div class="govuk-width-container">
       <div class="govuk-footer__meta">
-        <div class="govuk-footer__meta-item govuk-footer__meta-item--grow">
-          <span class="govuk-footer__licence-description">
-            Local service built using the GOV.UK Design System guidelines.
-          </span>
+        <div class="govuk-footer__meta-item">
+          Local service built following the GOV.UK Design System layout and typography standard.
         </div>
       </div>
     </div>
   </footer>
 
-  <!-- Script logic to power interactive page -->
   <script>
     let selectedFile = null;
     let currentBatchJobId = null;
@@ -372,7 +666,8 @@
     });
 
     // Tab switching utility
-    function switchTab(tabId) {
+    function switchTab(event, tabId) {
+      event.preventDefault();
       document.querySelectorAll('.tab-content').forEach(tab => {
         tab.classList.remove('active');
       });
@@ -392,7 +687,6 @@
     // Handle show/hide settings depending on category selection
     function toggleImageType() {
       const isAI = document.getElementById('type-ai').checked;
-      const lwGroup = document.getElementById('line-weight-group');
       const thickenCheck = document.getElementById('thicken-lines');
       
       if (isAI) {
